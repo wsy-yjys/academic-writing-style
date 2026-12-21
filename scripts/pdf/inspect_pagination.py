@@ -107,7 +107,7 @@ def finish(measures, report, options):
                 report.notes.append(f"{where}页底约 {info['bottom_pt']:g} pt，正文行距未核实，未分级。")
             continue
         ratio = info['bottom_pt']/spacing
-        level = '重点处理' if ratio > 6 else '建议优化' if ratio > 3 else '正常'
+        level = '重点处理' if ratio > 3 else '正常'
         info.update(line_spacing_pt=spacing, spacing_source=source,
                     bottom_lines=round(ratio,3),status=level)
         if ratio <= 3:

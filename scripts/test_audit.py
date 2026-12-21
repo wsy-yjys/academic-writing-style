@@ -106,8 +106,8 @@ def test_whitespace(d):
     data = json.loads(result.read_bytes())
     rows = data['statistics']['whitespace']
     assert [x['kind'] for x in rows[:3]] == ['完全空白页','正文空白页','正文空白页']
-    assert [x['status'] for x in rows[3:8]] == ['正常','建议优化','建议优化','重点处理','建议优化'],rows
-    assert rows[7]['line_spacing_pt']==16
+    assert [x['status'] for x in rows[3:8]] == ['正常'] + ['重点处理']*4,rows
+    assert rows[7]['line_spacing_pt']==16 and 3 < rows[7]['bottom_lines'] < 4
     assert all(x['status']=='正常' for x in rows[8:12])
     assert rows[12]['exempt'] and rows[12]['spacing_source']=='同尺寸页面基线'
     assert rows[13]['status']=='行距未核实' and len(data['issues'])==7

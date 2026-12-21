@@ -15,7 +15,7 @@ def read(path,report,options):
             raise ValueError('豁免页必须是有效的 PDF 物理页码')
         measures = []
         report.notes.append(f'完全空白检查含页眉页脚。正文区排除顶部 {options.top_margin:g}%、底部 {options.bottom_margin:g}% 和左右各 6%。'
-                            '只分级页底留白，超过 3 行建议优化，超过 6 行重点处理。请核对边距及合理留白。')
+                            '只分级页底留白，超过 3 行即重点处理。请核对边距及合理留白。')
         if options.allow_whitespace:
             report.notes.append('已指定留白豁免页 '+str(options.allow_whitespace)+'，不影响其他检查。')
         for n,page in enumerate(doc,1):
