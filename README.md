@@ -57,7 +57,7 @@ https://github.com/wsy-yjys/academic-writing-style
 Windows PowerShell
 
 ```powershell
-py -3 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r scripts/requirements.txt
 .\.venv\Scripts\python.exe -B scripts/test_audit.py
 ```
