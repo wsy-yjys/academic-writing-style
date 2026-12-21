@@ -72,20 +72,23 @@ def test_whitespace(d):
     with pymupdf.open() as doc:
         def page():
             return doc.new_page(width=600,height=800)
-        def block(p,y1,y2):
-            p.draw_rect((60,y1,540,y2),color=None,fill=(.4,.4,.4))
-        p = page()
-        for y in range(98,720,20):
-            p.insert_text((65,y),'Normal body paragraph for layout testing.')
-        p = page()
-        block(p,80,560)  # exactly 25% of the checked height
-        p.insert_text((290,768),'2')
-        p = page()
-        block(p,80,320)
-        block(p,480,720)
-        p = page()
-        block(p,240,720)
+        def body(p,step,bottom,offset=95):
+            for y in range(offset,500,step):
+                p.insert_text((65,y),'Normal body paragraph for testing.')
+            p.draw_rect((60,510,540,bottom),color=None,fill=(0,0,0))
+            p.insert_text((290,768),'1')
         page()
+        page().insert_text((290,768),'2')
+        page().insert_text((70,40),'Header')
+        body(page(),20,660)  # 3 lines
+        body(page(),20,640)  # 4 lines
+        body(page(),20,600)  # 6 lines
+        body(page(),20,580)  # 7 lines
+        body(page(),16,660)  # same gap as page 4, smaller leading
+        body(page(),20,720,300)  # large top gap only
+        p = page()
+        p.insert_text((80,100),'Above a large gap')
+        p.draw_rect((60,550,540,720),color=None,fill=(0,0,0))
         p = page()
         img = pymupdf.Pixmap(pymupdf.csRGB,pymupdf.IRect(0,0,50,64),False)
         img.clear_with(100)
@@ -94,26 +97,28 @@ def test_whitespace(d):
         for y in range(80,721,40):
             p.draw_line((60,y),(540,y))
         p.draw_rect((60,80,540,720))
-        p = page()
-        p.insert_text((80,130),'End of chapter')
+        page().insert_text((80,130),'End of chapter')
+        doc.new_page(width=480,height=620).insert_text((50,150),'Short text')
         doc.save(path)
     initial = path.read_bytes()
     result = d/'gap.json'
-    run(path,'--allow-whitespace',8,'-o',result)
+    run(path,'--allow-whitespace',13,'-o',result)
     data = json.loads(result.read_bytes())
-    gaps = data['statistics']['whitespace']
-    assert [[x['zone'] for x in p['gaps']] for p in gaps] == [
-        [],['页底'],['页中'],['页首'],['整页检查区'],[],[],['页底']],gaps
-    assert gaps[7]['exempt'] and len(data['issues'])==4
-    assert '第8页页底' in run(path)
-    assert '第2页页底' not in run(path,'--bottom-gap',26)
-    assert '第3页页中' not in run(path,'--inner-gap',26)
-    assert '第2页页底' not in run(path,'--bottom-margin',20)
-    run(path,'--allow-whitespace',9,fails=True)
-    run(path,'--inner-gap',0,fails=True)
+    rows = data['statistics']['whitespace']
+    assert [x['kind'] for x in rows[:3]] == ['完全空白页','正文空白页','正文空白页']
+    assert [x['status'] for x in rows[3:8]] == ['正常','建议优化','建议优化','重点处理','建议优化'],rows
+    assert rows[7]['line_spacing_pt']==16
+    assert all(x['status']=='正常' for x in rows[8:12])
+    assert rows[12]['exempt'] and rows[12]['spacing_source']=='同尺寸页面基线'
+    assert rows[13]['status']=='行距未核实' and len(data['issues'])==7
+    assert '第13页页底' in run(path)
+    assert '第14页页底（' in run(path,'--line-spacing-pt',18)
+    assert '第5页页底' not in run(path,'--bottom-margin',15)
+    run(path,'--allow-whitespace',15,fails=True)
+    run(path,'--line-spacing-pt',0,fails=True)
     run(path,'--top-margin',90,fails=True)
     assert initial==path.read_bytes()
-    print('PASS visual gaps, boundary, footer, table, image, exemption, options, read-only')
+    print('PASS full/body blank, footer, leading, 3/4/6/7 lines, top/interior ignored, table, image, exemption, read-only')
 
 
 if __name__=='__main__':

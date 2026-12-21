@@ -1,5 +1,6 @@
 """Read-only academic document screening. No editor or build subprocesses."""
 import argparse
+import math
 from pathlib import Path
 import sys
 
@@ -72,15 +73,14 @@ def main():
     parser.add_argument('--log',type=Path,help='existing TeX log')
     parser.add_argument('--english-math',action='store_true',help='screen English display math punctuation')
     parser.add_argument('-o','--output',type=Path,help='new .md or .json only, default stdout')
-    parser.add_argument('--bottom-gap',type=float,default=25,help='bottom blank band threshold in percent')
-    parser.add_argument('--inner-gap',type=float,default=20,help='top/interior blank band threshold in percent')
+    parser.add_argument('--line-spacing-pt',type=float,help='override body baseline distance in PDF points')
     parser.add_argument('--top-margin',type=float,default=10,help='ignore top percent of PDF height')
     parser.add_argument('--bottom-margin',type=float,default=10,help='ignore bottom percent of PDF height')
     parser.add_argument('--allow-whitespace',type=int,nargs='+',default=[],metavar='PAGE',
                         help='known intentional whitespace pages, 1-based')
     a = parser.parse_args()
-    if not all(0 < v <= 100 for v in (a.bottom_gap,a.inner_gap)):
-        parser.error('留白阈值须大于 0 且不超过 100')
+    if a.line_spacing_pt is not None and not (math.isfinite(a.line_spacing_pt) and a.line_spacing_pt >= 1):
+        parser.error('请提供有效正文行距（至少 1 PDF 点）')
     if not (0 <= a.top_margin < 100 and 0 <= a.bottom_margin < 100
             and a.top_margin+a.bottom_margin < 100):
         parser.error('上下排除比例必须非负且合计小于 100')

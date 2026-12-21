@@ -23,7 +23,7 @@ description: 用于撰写、润色、排版和审查学术及工程文档，包�
 
 ## 排版
 
-- [页面留白与分页建议](references/formatting/page-layout.md) 用于辨别大面积空白、筛选合理例外和按优先级提出调整建议。
+- [页面留白与分页建议](references/formatting/page-layout.md) 区分完全空白页与正文空白页。普通页只检查页底，按实际行距估算，优先建议扩写或缩写。
 - [文字与断行](references/formatting/typography.md) 用于段落、标点、颜色和复合文本。
 - [表格与表单](references/formatting/tables.md) 用于数据表、固定栏目及签字区。
 - [插图与题注](references/formatting/figures.md) 用于制图、组图、图文对应及尺寸核验。
