@@ -42,7 +42,7 @@ def audit(a):
         textual(lines, report)
     if ext=='.pdf' or a.pdf:
         from pdf.inspect_layout import read
-        pdf = read(a.pdf or src, report)
+        pdf = read(a.pdf or src, report, a)
         if not lines:
             textual(pdf,report)
         if a.platform:
@@ -72,7 +72,20 @@ def main():
     parser.add_argument('--log',type=Path,help='existing TeX log')
     parser.add_argument('--english-math',action='store_true',help='screen English display math punctuation')
     parser.add_argument('-o','--output',type=Path,help='new .md or .json only, default stdout')
+    parser.add_argument('--bottom-gap',type=float,default=25,help='bottom blank band threshold in percent')
+    parser.add_argument('--inner-gap',type=float,default=20,help='top/interior blank band threshold in percent')
+    parser.add_argument('--top-margin',type=float,default=10,help='ignore top percent of PDF height')
+    parser.add_argument('--bottom-margin',type=float,default=10,help='ignore bottom percent of PDF height')
+    parser.add_argument('--allow-whitespace',type=int,nargs='+',default=[],metavar='PAGE',
+                        help='known intentional whitespace pages, 1-based')
     a = parser.parse_args()
+    if not all(0 < v <= 100 for v in (a.bottom_gap,a.inner_gap)):
+        parser.error('留白阈值须大于 0 且不超过 100')
+    if not (0 <= a.top_margin < 100 and 0 <= a.bottom_margin < 100
+            and a.top_margin+a.bottom_margin < 100):
+        parser.error('上下排除比例必须非负且合计小于 100')
+    if a.allow_whitespace and not (a.pdf or a.input.suffix.lower()=='.pdf'):
+        parser.error('留白豁免需提供 PDF')
     out = a.output
     if out and (out.suffix.lower() not in ('.md','.json') or ':' in str(out)[len(out.drive):]):
         parser.error('输出仅限新的 .md 或 .json 文件')

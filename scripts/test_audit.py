@@ -66,6 +66,57 @@ def test(d):
     print('PASS DOCX, template, Word/WPS PDF matching, TeX, logs, math, reports, no overwrite, input integrity')
 
 
+def test_whitespace(d):
+    import pymupdf
+    path = d/'留白测试.pdf'
+    with pymupdf.open() as doc:
+        def page():
+            return doc.new_page(width=600,height=800)
+        def block(p,y1,y2):
+            p.draw_rect((60,y1,540,y2),color=None,fill=(.4,.4,.4))
+        p = page()
+        for y in range(98,720,20):
+            p.insert_text((65,y),'Normal body paragraph for layout testing.')
+        p = page()
+        block(p,80,560)  # exactly 25% of the checked height
+        p.insert_text((290,768),'2')
+        p = page()
+        block(p,80,320)
+        block(p,480,720)
+        p = page()
+        block(p,240,720)
+        page()
+        p = page()
+        img = pymupdf.Pixmap(pymupdf.csRGB,pymupdf.IRect(0,0,50,64),False)
+        img.clear_with(100)
+        p.insert_image((50,80,550,720),stream=img.tobytes('png'))
+        p = page()
+        for y in range(80,721,40):
+            p.draw_line((60,y),(540,y))
+        p.draw_rect((60,80,540,720))
+        p = page()
+        p.insert_text((80,130),'End of chapter')
+        doc.save(path)
+    initial = path.read_bytes()
+    result = d/'gap.json'
+    run(path,'--allow-whitespace',8,'-o',result)
+    data = json.loads(result.read_bytes())
+    gaps = data['statistics']['whitespace']
+    assert [[x['zone'] for x in p['gaps']] for p in gaps] == [
+        [],['页底'],['页中'],['页首'],['整页检查区'],[],[],['页底']],gaps
+    assert gaps[7]['exempt'] and len(data['issues'])==4
+    assert '第8页页底' in run(path)
+    assert '第2页页底' not in run(path,'--bottom-gap',26)
+    assert '第3页页中' not in run(path,'--inner-gap',26)
+    assert '第2页页底' not in run(path,'--bottom-margin',20)
+    run(path,'--allow-whitespace',9,fails=True)
+    run(path,'--inner-gap',0,fails=True)
+    run(path,'--top-margin',90,fails=True)
+    assert initial==path.read_bytes()
+    print('PASS visual gaps, boundary, footer, table, image, exemption, options, read-only')
+
+
 if __name__=='__main__':
     with TemporaryDirectory() as folder:
         test(Path(folder))
+        test_whitespace(Path(folder))
